@@ -227,10 +227,22 @@ class Security
             return $data;
         }
 
+        if (is_multisite() && is_super_admin()) {
+            return $data;
+        }
+
         if (isset($userdata['role']) && $userdata['role'] === 'administrator') {
+            if ($update) {
+                $currentUserdata = $userId ? get_userdata($userId) : null;
+                if ($currentUserdata && in_array('administrator', $currentUserdata->roles, true)) {
+                    return $data;
+                }
+            }
+
             $this->reportIncident('Attempt to promote user to administrator role.', [
-                'data' => $data,
                 'user_id' => $userId,
+                'user_login' => $data['user_login'] ?? null,
+                'user_email' => $data['user_email'] ?? null,
             ]);
 
             // This error will not be displayed, "Not enough data to create this user." is displayed instead.
@@ -249,13 +261,11 @@ class Security
             return $check;
         }
 
-        global $wpdb;
-        $capabilityKeys = array_unique([
-            $wpdb->get_blog_prefix() . 'capabilities',
-            'wp_capabilities',
-        ]);
+        if (is_multisite() && is_super_admin()) {
+            return $check;
+        }
 
-        if (! in_array($metaKey, $capabilityKeys, true)) {
+        if (! $this->isCapabilityMetaKey($metaKey)) {
             return $check;
         }
 
@@ -263,8 +273,8 @@ class Security
             return $check;
         }
 
-        $user = get_userdata($userId);
-        if ($user && in_array('administrator', $user->roles, true)) {
+        $currentCapabilities = get_user_meta($userId, $metaKey, true);
+        if (is_array($currentCapabilities) && ! empty($currentCapabilities['administrator'])) {
             return $check;
         }
 
@@ -273,6 +283,22 @@ class Security
             'meta_key' => $metaKey,
             'meta_value' => $metaValue,
         ]);
+
+        return false;
+    }
+
+    /**
+     * Match the capabilities meta key of any site, including other sites in a multisite network
+     */
+    private function isCapabilityMetaKey(string $metaKey): bool
+    {
+        global $wpdb;
+
+        foreach (array_unique([$wpdb->base_prefix, 'wp_']) as $prefix) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '(\\d+_)?capabilities$/', $metaKey)) {
+                return true;
+            }
+        }
 
         return false;
     }
