@@ -11,6 +11,7 @@ class Frontend
     {
         add_filter('widget_text', 'do_shortcode');
         add_action('template_redirect', [$this, 'redirectSingleSearchResult']);
+        add_filter('wp_enable_random_content_redirect', fn() => apply_filters('otomaties_wp_enable_random_content_redirect', false));
 
         $this->cleanUpHead();
     }
