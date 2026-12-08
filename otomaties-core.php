@@ -12,7 +12,7 @@ use Otomaties\Core\Plugin;
  * Text Domain:     otomaties-core
  * Domain Path:     resources/languages
  * Requires PHP:    8.3
- * Version:           2.3.4
+ * Version:           2.3.5
  */
 
 // If this file is called directly, abort.
